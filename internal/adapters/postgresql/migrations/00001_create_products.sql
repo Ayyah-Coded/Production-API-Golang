@@ -8,4 +8,4 @@ CREATE TABLE IF NOT EXISTS products (
 );
 
 -- +goose Down
-SELECT 'down SQL query';
+DROP TABLE IF EXISTS products;

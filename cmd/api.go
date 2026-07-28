@@ -2,6 +2,7 @@ package main
 
 import (
 	repo "ecom/api/internal/adapters/postgresql/sqlc"
+	"ecom/api/internal/orders"
 	"ecom/api/internal/products"
 	"log"
 	"net/http"
@@ -27,8 +28,11 @@ func (api *api) mount() http.Handler {
 
 	prodctService := products.NewService(repo.New(api.db))
 	productHandler := products.NewHandler(prodctService)
-
 	r.Get("/products", productHandler.ListProducts)
+
+	orderService := orders.NewService(repo.New(api.db), api.db)
+	ordersHandler := orders.NewHandler(orderService)
+	r.Post("/orders", ordersHandler.PlaceOrder)
 
 	return r
 }
