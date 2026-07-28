@@ -1,12 +1,15 @@
 package main
 
 import (
+	repo "ecom/api/internal/adapters/postgresql/sqlc"
+	"ecom/api/internal/products"
 	"log"
 	"net/http"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
+	"github.com/jackc/pgx/v5"
 )
 
 func (api *api) mount() http.Handler {
@@ -21,6 +24,11 @@ func (api *api) mount() http.Handler {
 	r.Get("/health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Server running perfectly!"))
 	})
+
+	prodctService := products.NewService(repo.New(api.db))
+	productHandler := products.NewHandler(prodctService)
+
+	r.Get("/products", productHandler.ListProducts)
 
 	return r
 }
@@ -41,6 +49,7 @@ func (api *api) run(h http.Handler) error {
 
 type api struct {
 	config config
+	db     *pgx.Conn
 }
 
 type config struct {
