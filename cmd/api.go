@@ -26,8 +26,8 @@ func (api *api) mount() http.Handler {
 		w.Write([]byte("Server running perfectly!"))
 	})
 
-	prodctService := products.NewService(repo.New(api.db))
-	productHandler := products.NewHandler(prodctService)
+	productService := products.NewService(repo.New(api.db))
+	productHandler := products.NewHandler(productService)
 	r.Get("/products", productHandler.ListProducts)
 
 	orderService := orders.NewService(repo.New(api.db), api.db)
