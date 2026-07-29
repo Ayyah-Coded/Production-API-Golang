@@ -1,16 +1,21 @@
 package main
 
 import (
+	"context"
 	repo "ecom/api/internal/adapters/postgresql/sqlc"
 	"ecom/api/internal/orders"
 	"ecom/api/internal/products"
+	"errors"
 	"log"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 func (api *api) mount() http.Handler {
@@ -46,14 +51,40 @@ func (api *api) run(h http.Handler) error {
 		IdleTimeout:  time.Minute,
 	}
 
+	shutdownError := make(chan error, 1)
+
+	go func() {
+		quit := make(chan os.Signal, 1)
+		signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
+		sig := <-quit
+
+		log.Printf("Caught signal %s, shutting down gracefully", sig)
+
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+
+		shutdownError <- server.Shutdown(ctx)
+	}()
+
 	log.Printf("Server is running at addr %s", api.config.addr)
 
-	return server.ListenAndServe()
+	err := server.ListenAndServe()
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+
+	if err := <-shutdownError; err != nil {
+		return err
+	}
+
+	log.Println("Server stopped, all connections drained")
+
+	return nil
 }
 
 type api struct {
 	config config
-	db     *pgx.Conn
+	db     *pgxpool.Pool
 }
 
 type config struct {
