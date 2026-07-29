@@ -59,8 +59,16 @@ func (s *service) PlaceOrder(ctx context.Context, tempOrder createOrderParams) (
 			return repo.Order{}, ErrProductNotFound
 		}
 
-		if product.Quantity < item.Quantity {
-			return repo.Order{}, ErrProductNotInStock
+		product, err = qtx.DecrementProductStock(ctx, repo.DecrementProductStockParams{
+			Quantity: item.Quantity,
+			ID:       item.ProductId,
+		})
+
+		if err != nil {
+			if errors.Is(err, pgx.ErrNoRows) {
+				return repo.Order{}, ErrProductNotInStock
+			}
+			return repo.Order{}, err
 		}
 
 		_, err = qtx.CreateOrderItem(ctx, repo.CreateOrderItemParams{

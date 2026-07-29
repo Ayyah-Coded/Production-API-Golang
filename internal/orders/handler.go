@@ -2,6 +2,7 @@ package orders
 
 import (
 	"ecom/api/internal/json"
+	"errors"
 	"log"
 	"net/http"
 )
@@ -30,14 +31,17 @@ func (h *handler) PlaceOrder(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Println(err)
 
-		if err == ErrProductNotFound {
+		switch {
+		case errors.Is(err, ErrProductNotFound):
 			http.Error(w, err.Error(), http.StatusNotFound)
 			return
+		case errors.Is(err, ErrProductNotInStock):
+			http.Error(w, err.Error(), http.StatusConflict)
+			return
+		default:
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
 		}
-
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-
-		return
 	}
 
 	json.Write(w, http.StatusCreated, createdOrder)
