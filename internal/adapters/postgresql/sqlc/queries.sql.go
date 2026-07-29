@@ -60,7 +60,7 @@ func (q *Queries) CreateOrderItem(ctx context.Context, arg CreateOrderItemParams
 const decrementProductStock = `-- name: DecrementProductStock :one
 UPDATE products
 SET quantity = quantity - $1
-WHERE id = $2 AND quantity >= $1
+WHERE id = $2 AND $1 > 0 AND quantity >= $1
 RETURNING id, name, price_in_cents, quantity, created_at
 `
 

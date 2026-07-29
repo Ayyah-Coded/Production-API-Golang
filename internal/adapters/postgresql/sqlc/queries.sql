@@ -24,5 +24,5 @@ INSERT INTO order_items (
 -- name: DecrementProductStock :one
 UPDATE products
 SET quantity = quantity - $1
-WHERE id = $2 AND quantity >= $1
+WHERE id = $2 AND $1 > 0 AND quantity >= $1
 RETURNING *;
